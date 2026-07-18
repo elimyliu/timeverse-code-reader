@@ -9,6 +9,8 @@
     - detect_language: 根据文件名检测编程语言类型
 """
 
+import os
+
 # ==================== 语言扩展名映射 ====================
 
 _LANGUAGE_MAP: dict[str, str] = {
@@ -170,8 +172,6 @@ def detect_language(filename: str) -> str | None:
         >>> detect_language("unknown.xyz")
         None
     """
-    import os
-
     base = os.path.basename(filename)
 
     # 先尝试完全匹配特殊文件名
