@@ -43,6 +43,38 @@ TimeVerse Code Reader 是一个基于 [MCP (Model Context Protocol)](https://mod
 
 ---
 
+## 对比 Filesystem MCP Server
+
+[`@modelcontextprotocol/server-filesystem`](https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem) 是 MCP 官方提供的文件系统操作参考实现。TimeVerse Code Reader 与它的定位不同，各有侧重：
+
+### 定位差异
+
+| 维度 | TimeVerse Code Reader | Filesystem MCP Server |
+|------|----------------------|-----------------------|
+| **定位** | 专注于**安全读取**的只读工具 | 通用的文件系统**读写管理**工具 |
+| **适用场景** | AI 编码助手阅读源码、分析项目结构 | 文件全生命周期管理（增删改查） |
+| **运行时** | Python（`pip install`） | Node.js（`npx`） |
+| **工具数量** | 3 个精炼只读工具 | 15 个全功能工具 |
+| **写操作** | ❌ 不提供 | ✅ write / edit / move / delete |
+
+### TimeVerse Code Reader 的独特优势
+
+| 特性 | TimeVerse Code Reader | Filesystem MCP Server |
+|------|----------------------|-----------------------|
+| **智能缓存** | ✅ mtime 校验 + LRU 淘汰，会话级复用 | ❌ 无内置缓存，每次读取都走磁盘 I/O |
+| **按行范围读取** | ✅ `start_line` / `end_line` 任意范围截取 | ⚠️ 仅支持 `head`（前 N 行）或 `tail`（后 N 行），不可同时使用，无法指定中间范围 |
+| **编程语言识别** | ✅ 40+ 语言自动检测，返回标准化名称 | ❌ 无语言识别能力 |
+| **文件元数据丰富度** | ✅ 语言、行数、MIME、格式化大小、二进制标识 | ⚠️ 基础元数据（大小、时间、类型、权限） |
+| **二进制文件检测** | ✅ 前 1024 字节快速识别 | ❌ 不提供二进制检测 |
+| **安全性** | ✅ 只读设计，天然无破坏风险 | ⚠️ 需显式配置允许目录，写操作需谨慎 |
+| **安装体积** | ✅ 纯 Python，轻量无外部依赖 | ⚠️ 需 Node.js 运行时 |
+
+### 选型建议
+
+- **AI 编码/代码阅读场景**：选 TimeVerse Code Reader —— 只读更安全，缓存减少重复 I/O，语言识别和行范围读取更适合代码分析
+- **文件全量管理场景**：选 Filesystem MCP Server —— 需要增删改、文件搜索、批量编辑等功能时更合适
+- **两者可同时启用**：互不冲突，可在一个 MCP 客户端中同时配置两个服务器，各取所长
+
 ## Tools
 
 | 工具 | 描述 |
