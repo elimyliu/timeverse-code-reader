@@ -158,6 +158,30 @@ class TestListDirectory:
         with pytest.raises(NotADirectoryError):
             CodeReaderService.list_directory(str(temp_dir / "hello.txt"))
 
+    def test_empty_directory(self, temp_dir: Path):
+        """空目录返回提示"""
+        empty_dir = temp_dir / "emptydir"
+        empty_dir.mkdir()
+        entries = CodeReaderService.list_directory(str(empty_dir))
+        assert len(entries) == 1
+        assert entries[0]["type"] == "info"
+        assert "目录为空" in entries[0]["name"]
+        assert "没有文件或子目录" in entries[0]["message"]
+
+    def test_permission_denied_directory(self, temp_dir: Path):
+        """无权限目录返回提示"""
+        import stat as stat_mod
+        no_perm_dir = temp_dir / "noperm"
+        no_perm_dir.mkdir()
+        no_perm_dir.chmod(0o000)  # 移除所有权限
+        try:
+            entries = CodeReaderService.list_directory(str(no_perm_dir))
+            assert len(entries) == 1
+            assert entries[0]["type"] == "info"
+            assert "无权限" in entries[0]["name"]
+        finally:
+            no_perm_dir.chmod(0o755)  # 恢复权限便于清理
+
 
 # ==================== 测试 GetFileInfo ====================
 

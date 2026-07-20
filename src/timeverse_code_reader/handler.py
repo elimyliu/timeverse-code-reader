@@ -129,7 +129,9 @@ class CodeReaderService:
             dir_path: 目录路径
 
         Returns:
-            目录条目列表，每个条目包含 name, type, size
+            目录条目列表，每个条目包含 name, type, size。
+            空目录返回一条 (目录为空) 提示，避免 LLM 收到空列表后循环调用。
+            权限不足时返回 (无权限) 提示，明确区分"没有文件"和"无法访问"。
 
         Raises:
             FileNotFoundError: 目录不存在
@@ -142,7 +144,19 @@ class CodeReaderService:
         if not path.is_dir():
             raise NotADirectoryError(f"路径不是目录: {path}")
 
+        # 检查目录本身是否可读
+        if not os.access(path, os.R_OK):
+            return [
+                {
+                    "name": "(无权限)",
+                    "type": "info",
+                    "size": None,
+                    "message": f"目录 '{dir_path}' 存在但因权限原因无法读取内容",
+                }
+            ]
+
         entries = []
+        permission_skipped = 0
         for entry in sorted(path.iterdir()):
             try:
                 stat_info = entry.stat()
@@ -155,7 +169,23 @@ class CodeReaderService:
                 )
             except (PermissionError, OSError) as e:
                 logger.warning(f"跳过无法访问的条目 {entry}: {e}")
+                permission_skipped += 1
                 continue
+
+        # 空结果时返回提示条目，避免 LLM 收到空列表后循环调用
+        if not entries:
+            if permission_skipped > 0:
+                msg = f"目录 '{dir_path}' 下没有可访问的文件或子目录（{permission_skipped} 个条目因权限原因无法读取）"
+            else:
+                msg = f"目录 '{dir_path}' 下没有文件或子目录"
+            return [
+                {
+                    "name": "(目录为空)",
+                    "type": "info",
+                    "size": None,
+                    "message": msg,
+                }
+            ]
 
         return entries
 
