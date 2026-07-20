@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "timeverse-code-reader"
-version = "0.1.1"
+version = "0.1.2"
 description = "TimeVerse File Reader MCP Tool - 读取文件内容、列出目录、获取文件元数据"
 readme = "README.md"
 license = { text = "MIT" }

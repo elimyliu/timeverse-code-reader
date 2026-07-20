@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.2] - 2026-07-18
+
+### Added
+- list_directory 空目录和无权限时返回提示信息，避免 LLM 循环调用
+- read_file 和 get_file_info 增加权限检查，明确区分"不存在"和"无权限"
+
 ## [0.1.1] - 2026-07-18
 
 ### Added
