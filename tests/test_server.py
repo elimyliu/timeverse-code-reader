@@ -116,6 +116,18 @@ class TestReadFile:
         content = CodeReaderService.read_file(path, end_line=2)
         assert content == "Hello, World!\nLine 2\n"
 
+    def test_read_file_permission_denied(self, temp_dir: Path):
+        """文件无权限时抛出 PermissionError"""
+        import stat as stat_mod
+        no_perm_file = temp_dir / "noperm.txt"
+        no_perm_file.write_text("secret\n")
+        no_perm_file.chmod(0o000)
+        try:
+            with pytest.raises(PermissionError, match="无读取权限"):
+                CodeReaderService.read_file(str(no_perm_file))
+        finally:
+            no_perm_file.chmod(0o644)
+
 
 # ==================== 测试 ListDirectory ====================
 
@@ -226,6 +238,20 @@ class TestGetFileInfo:
         """文件语言检测"""
         info = CodeReaderService.get_file_info(str(temp_dir / "main.py"))
         assert info["language"] == "Python"
+
+    def test_get_file_info_permission_denied(self, temp_dir: Path):
+        """无权限路径返回 error 信息"""
+        import stat as stat_mod
+        no_perm_dir = temp_dir / "noperm_getinfo"
+        no_perm_dir.mkdir()
+        no_perm_dir.chmod(0o000)
+        try:
+            info = CodeReaderService.get_file_info(str(no_perm_dir))
+            assert info["exists"] is True
+            assert "error" in info
+            assert "无权限" in info["error"]
+        finally:
+            no_perm_dir.chmod(0o755)
 
 
 # ==================== 测试 FileCache ====================

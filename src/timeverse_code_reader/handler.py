@@ -79,6 +79,7 @@ class CodeReaderService:
 
         Raises:
             FileNotFoundError: 文件不存在
+            PermissionError: 文件存在但无读取权限
             ValueError: 行号参数不合法
         """
         path = _resolve_path(file_path)
@@ -87,6 +88,8 @@ class CodeReaderService:
             raise FileNotFoundError(f"文件不存在: {path}")
         if not path.is_file():
             raise ValueError(f"路径不是文件: {path}")
+        if not os.access(path, os.R_OK):
+            raise PermissionError(f"文件 '{file_path}' 存在但无读取权限")
 
         # 全量读取：尝试走缓存
         if start_line is None and end_line is None:
@@ -94,7 +97,12 @@ class CodeReaderService:
             if cached is not None:
                 return cached
 
-        content = path.read_text(encoding="utf-8", errors="replace")
+        try:
+            content = path.read_text(encoding="utf-8", errors="replace")
+        except PermissionError:
+            raise PermissionError(f"文件 '{file_path}' 存在但无读取权限")
+        except OSError as e:
+            raise OSError(f"读取文件 '{file_path}' 失败: {e}")
 
         # 全量读取：写入缓存（行范围读取不缓存，因为内容已被截取）
         if start_line is None and end_line is None:
@@ -212,7 +220,23 @@ class CodeReaderService:
                 "error": f"路径不存在: {path_str}",
             }
 
-        stat_info = path.stat()
+        try:
+            stat_info = path.stat()
+        except PermissionError:
+            return {
+                "exists": True,
+                "is_file": False,
+                "is_dir": False,
+                "error": f"路径 '{path_str}' 存在但无权限获取元数据",
+            }
+        except OSError as e:
+            return {
+                "exists": True,
+                "is_file": False,
+                "is_dir": False,
+                "error": f"获取路径 '{path_str}' 元数据失败: {e}",
+            }
+
         is_file = path.is_file()
         is_dir = path.is_dir()
 
